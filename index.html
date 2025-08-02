@@ -1,0 +1,1011 @@
+<script type="text/javascript">
+        var gk_isXlsx = false;
+        var gk_xlsxFileLookup = {};
+        var gk_fileData = {};
+        function filledCell(cell) {
+          return cell !== '' && cell != null;
+        }
+        function loadFileData(filename) {
+        if (gk_isXlsx && gk_xlsxFileLookup[filename]) {
+            try {
+                var workbook = XLSX.read(gk_fileData[filename], { type: 'base64' });
+                var firstSheetName = workbook.SheetNames[0];
+                var worksheet = workbook.Sheets[firstSheetName];
+
+                // Convert sheet to JSON to filter blank rows
+                var jsonData = XLSX.utils.sheet_to_json(worksheet, { header: 1, blankrows: false, defval: '' });
+                // Filter out blank rows (rows where all cells are empty, null, or undefined)
+                var filteredData = jsonData.filter(row => row.some(filledCell));
+
+                // Heuristic to find the header row by ignoring rows with fewer filled cells than the next row
+                var headerRowIndex = filteredData.findIndex((row, index) =>
+                  row.filter(filledCell).length >= filteredData[index + 1]?.filter(filledCell).length
+                );
+                // Fallback
+                if (headerRowIndex === -1 || headerRowIndex > 25) {
+                  headerRowIndex = 0;
+                }
+
+                // Convert filtered JSON back to CSV
+                var csv = XLSX.utils.aoa_to_sheet(filteredData.slice(headerRowIndex)); // Create a new sheet from filtered array of arrays
+                csv = XLSX.utils.sheet_to_csv(csv, { header: 1 });
+                return csv;
+            } catch (e) {
+                console.error(e);
+                return "";
+            }
+        }
+        return gk_fileData[filename] || "";
+        }
+        </script><!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lokesh - Data Science Portfolio</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600;700;900&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/three@0.134.0/build/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/vanta@0.5.21/dist/vanta.net.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/swiper@8/swiper-bundle.min.js"></script>
+    <style>
+        body {
+            background: #0a0f1a;
+            color: #e5e7eb;
+            font-family: 'Poppins', sans-serif;
+            overflow-x: hidden;
+        }
+        .neon-glow {
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5), 0 0 20px rgba(16, 185, 129, 0.3);
+            transition: box-shadow 0.3s ease, transform 0.3s ease;
+        }
+        .neon-glow:hover {
+            box-shadow: 0 0 25px rgba(16, 185, 129, 0.8), 0 0 40px rgba(16, 185, 129, 0.6);
+            transform: translateY(-5px);
+        }
+        .gradient-text {
+            background-clip: text;
+            -webkit-background-clip: text;
+            color: transparent;
+            background-image: linear-gradient(45deg, #10b981, #f59e0b);
+            font-weight: 700;
+            text-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+            animation: glow 2s ease-in-out infinite alternate;
+        }
+        @keyframes glow {
+            from { text-shadow: 0 0 5px #10b981, 0 0 10px #10b981; }
+            to { text-shadow: 0 0 15px #f59e0b, 0 0 25px #f59e0b; }
+        }
+        #vanta-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            z-index: 0;
+            transition: opacity 1s ease;
+        }
+        .hero-content {
+            position: relative;
+            z-index: 1;
+            text-align: center;
+            padding: 2rem;
+        }
+        .hero-content h1 {
+            font-size: 5xl sm:text-6xl;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+        .hero-content p {
+            animation: fadeIn 2s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+        .hero-buttons a {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .hero-buttons a:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.7);
+        }
+        .skill-frame {
+            background: linear-gradient(135deg, #1e293b, #0a0f1a);
+            padding: 2rem;
+            border-radius: 12px;
+            position: relative;
+            z-index: 1;
+        }
+        .skill-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            overflow-x: auto;
+            scrollbar-width: thin;
+            scrollbar-color: #10b981 #374151;
+        }
+        .skill-tab {
+            background: rgba(30, 41, 59, 0.8);
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            color: #a1a1aa;
+            transition: all 0.3s ease;
+        }
+        .skill-tab:hover, .skill-tab.active {
+            background: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.4);
+        }
+        .skill-content {
+            display: none;
+            padding: 1.5rem;
+            background: rgba(30, 41, 59, 0.7);
+            border-radius: 8px;
+        }
+        .skill-content.active {
+            display: block;
+        }
+        .skill-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0.75rem 0;
+            border-bottom: 1px solid rgba(63, 63, 70, 0.3);
+            transition: transform 0.3s ease;
+        }
+        .skill-item:hover {
+            transform: translateX(10px);
+        }
+        .skill-item:last-child {
+            border-bottom: none;
+        }
+        .skill-icon {
+            margin-right: 1rem;
+            color: #10b981;
+            font-size: 1.25rem;
+            transition: color 0.3s ease;
+        }
+        .skill-item:hover .skill-icon {
+            color: #f59e0b;
+        }
+        .progress-bar {
+            height: 8px;
+            background: #374151;
+            border-radius: 4px;
+            flex-grow: 1;
+            margin-left: 1rem;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #10b981, #3b82f6);
+            transition: width 1.5s ease-in-out;
+        }
+        .modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            overflow: auto;
+            background-color: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        .modal-content {
+            background: linear-gradient(135deg, #1e293b, #0a0f1a);
+            margin: 5% auto;
+            padding: 25px;
+            border: 2px solid rgba(16, 185, 129, 0.4);
+            width: 90%;
+            max-width: 950px;
+            border-radius: 15px;
+            position: relative;
+            max-height: 85vh;
+            overflow-y: auto;
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.2);
+        }
+        .close {
+            color: #10b981;
+            position: absolute;
+            top: 15px;
+            right: 25px;
+            font-size: 30px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: color 0.3s ease;
+        }
+        .close:hover {
+            color: #ef4444;
+            transform: scale(1.2);
+        }
+        .contact-input {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(16, 185, 129, 0.3);
+            transition: border-color 0.3s ease;
+        }
+        .contact-input:focus {
+            border-color: #10b981;
+            outline: none;
+        }
+        .project-card {
+            width: 320px;
+            height: 420px;
+            background: linear-gradient(135deg, #1e293b, #0a0f1a);
+            padding: 1.5rem;
+            border-radius: 12px;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+        }
+        .project-card:hover {
+            transform: scale(1.05);
+            box-shadow: 0 0 30px rgba(16, 185, 129, 0.8);
+        }
+        .project-icon {
+            width: 100%;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(10, 15, 26, 0.9));
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.3s ease, background 0.3s ease;
+            perspective: 1000px;
+        }
+        .project-card:hover .project-icon {
+            transform: scale(1.1);
+            background: linear-gradient(135deg, rgba(16, 185, 129, 0.3), rgba(10, 15, 26, 0.9));
+        }
+        .project-icon i {
+            font-size: 6rem;
+            color: #10b981;
+            text-shadow: 0 0 20px rgba(16, 185, 129, 0.7), 0 0 30px rgba(16, 185, 129, 0.5);
+            position: relative;
+            z-index: 1;
+            animation: rotateAndGlow 4s infinite linear;
+            transition: transform 0.3s ease;
+        }
+        .project-icon::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.2) 0%, transparent 70%);
+            animation: ripple 6s infinite;
+            z-index: 0;
+        }
+        .project-icon::after {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(45deg, rgba(16, 185, 129, 0.1), rgba(59, 130, 246, 0.1));
+            border-radius: 8px;
+            z-index: 0;
+            animation: particleGlow 3s infinite ease-in-out;
+        }
+        @keyframes rotateAndGlow {
+            0% { transform: rotateY(0deg) scale(1); text-shadow: 0 0 10px #10b981; }
+            50% { transform: rotateY(180deg) scale(1.1); text-shadow: 0 0 30px #f59e0b; }
+            100% { transform: rotateY(360deg) scale(1); text-shadow: 0 0 10px #10b981; }
+        }
+        @keyframes ripple {
+            0% { transform: translate(0, 0); }
+            100% { transform: translate(50%, 50%); }
+        }
+        @keyframes particleGlow {
+            0% { opacity: 0.5; }
+            50% { opacity: 1; }
+            100% { opacity: 0.5; }
+        }
+        .project-title-overlay {
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            color: #fff;
+            font-size: 1.2rem;
+            font-weight: 600;
+            text-shadow: 0 0 10px rgba(16, 185, 129, 0.7);
+            opacity: 0;
+            transition: opacity 0.3s ease, transform 0.3s ease;
+            background: linear-gradient(90deg, rgba(16, 185, 129, 0.7), rgba(59, 130, 246, 0.7));
+            padding: 0.25rem 0.75rem;
+            border-radius: 4px;
+            z-index: 2;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+        .project-icon:hover .project-title-overlay {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .project-info h3 {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #10b981;
+            margin-bottom: 0.5rem;
+            text-align: center;
+        }
+        .project-info p {
+            font-size: 0.875rem;
+            color: #a1a1aa;
+            text-align: center;
+            margin-bottom: 1rem;
+        }
+        .view-more {
+            background: linear-gradient(90deg, #10b981, #3b82f6);
+            color: #fff;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            text-align: center;
+            transition: background 0.3s ease, transform 0.3s ease;
+        }
+        .view-more:hover {
+            background: linear-gradient(90deg, #0e7a5a, #2563eb);
+            transform: translateY(-2px);
+        }
+        .cert-card {
+            background: linear-gradient(135deg, #1e293b, #0a0f1a);
+            padding: 1.5rem;
+            border-radius: 12px;
+            text-align: center;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .cert-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .cert-icon {
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+        .edu-card {
+            background: linear-gradient(135deg, #1e293b, #0a0f1a);
+            padding: 1.5rem;
+            border-radius: 12px;
+            border-left: 4px solid #10b981;
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+        .edu-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.4);
+        }
+        .about-image {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 5px solid #10b981;
+            box-shadow: 0 0 20px rgba(16, 185, 129, 0.5), 0 0 30px rgba(16, 185, 129, 0.3);
+            transition: transform 0.5s ease, box-shadow 0.5s ease;
+            animation: float 4s ease-in-out infinite;
+            filter: brightness(1.1) contrast(1.1);
+            background: radial-gradient(circle, rgba(16, 185, 129, 0.1) 0%, rgba(10, 15, 26, 0.9) 70%);
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+        .about-image:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 40px rgba(16, 185, 129, 0.7), 0 0 60px rgba(16, 185, 129, 0.5);
+        }
+        @media (max-width: 640px) {
+            .skill-tabs { justify-content: flex-start; padding-bottom: 0.5rem; }
+            .skill-tab { padding: 0.5rem 1rem; }
+            .skill-content { padding: 1rem; }
+            .skill-item { padding: 0.5rem 0; }
+            .project-card { width: 280px; height: 380px; padding: 1rem; }
+            .hero-content h1 { font-size: 2.5rem; }
+            .edu-card { padding: 1rem; }
+            .swiper { padding-bottom: 2rem; }
+            .about-image { width: 150px; height: 150px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation (Smaller and Modern) -->
+    <nav class="fixed top-0 w-full z-50 py-3 bg-gray-900/90 backdrop-blur-md border-b border-gray-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex justify-between items-center">
+            <h1 class="text-2xl font-bold gradient-text">Lokesh Raghuwanshi</h1>
+            <div class="flex space-x-4">
+                <a href="#home" class="text-gray-300 hover:text-emerald-400 text-sm font-medium transition">Home</a>
+                <a href="#about" class="text-gray-300 hover:text-emerald-400 text-sm font-medium transition">About</a>
+                <a href="#skills" class="text-gray-300 hover:text-emerald-400 text-sm font-medium transition">Skills</a>
+                <a href="#projects" class="text-gray-300 hover:text-emerald-400 text-sm font-medium transition">Projects</a>
+                <a href="#certifications" class="text-gray-300 hover:text-emerald-400 text-sm font-medium transition">Certifications</a>
+                <a href="#contact" class="text-gray-300 hover:text-emerald-400 text-sm font-medium transition">Contact</a>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section with Original Dark Theme -->
+    <section id="home" class="min-h-screen flex items-center justify-center relative overflow-hidden">
+        <div id="vanta-bg"></div>
+        <div class="hero-content text-center px-4" data-aos="fade-up" data-aos-duration="1000">
+            <h1 class="text-5xl sm:text-6xl font-extrabold gradient-text" style="text-shadow: 0 0 20px rgba(16, 185, 129, 0.7);">Data Science Innovator</h1>
+            <p class="text-lg sm:text-xl mt-4 mb-6 text-gray-300">Bridging Code & Intelligence | Data Science Enthusiast | Java Developer</p>
+            <div class="hero-buttons flex justify-center space-x-4">
+                <a href="#projects" class="bg-gradient-to-r from-emerald-500 to-blue-500 text-white px-6 py-2 rounded-lg font-semibold neon-glow">Explore Projects</a>
+                <a href="https://github.com/Luckyrag/Personal_repo/raw/main/resume.pdf" download="Lokesh_Resume.pdf" class="bg-gradient-to-r from-gray-700 to-gray-900 text-white px-6 py-2 rounded-lg font-semibold neon-glow">Download Resume</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- About Section with Image -->
+    <section id="about" class="py-16 bg-gray-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col lg:flex-row items-center gap-8">
+            <div class="w-full lg:w-1/3 text-center lg:text-left" data-aos="fade-up">
+                <img src="https://raw.githubusercontent.com/Luckyrag/Personal_repo/main/LokeshFULL.jpg" alt="Lokesh" class="about-image mx-auto lg:mx-0" onerror="this.onerror=null; this.src='https://via.placeholder.com/200x200.png?text=Lokesh'">
+            </div>
+            <div class="w-full lg:w-2/3" data-aos="fade-up" data-aos-delay="200">
+                <h2 class="text-3xl font-bold text-center lg:text-left mb-6 gradient-text">About Me</h2>
+                <div class="bg-gradient-to-br from-gray-800 to-gray-900 p-6 rounded-xl neon-glow">
+                    <p class="text-base text-gray-300 leading-relaxed">
+                        I’m a final-year B.Tech student (2022–2026) in Artificial Intelligence & Data Science at Technocrats Institute of Technology, Bhopal. Passionate about solving real-world problems using data-driven approaches, my strengths lie in machine learning, data visualization, EDA, and dashboard building. I’ve built multiple live projects, participated in internships, and hold a Microsoft Azure Fundamentals (AZ-900) certification. I’m dedicated, self-driven, and constantly evolving as a developer.
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Education Section (Professional Touch) -->
+    <section id="education" class="py-16 bg-gradient-to-br from-gray-900 to-blue-950">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold text-center mb-8 gradient-text" data-aos="fade-up">Academic Background</h2>
+            <div class="edu-card neon-glow" data-aos="fade-up" data-aos-delay="200">
+                <h3 class="text-xl font-semibold text-emerald-300 mb-2">B.Tech in Artificial Intelligence & Data Science</h3>
+                <p class="text-gray-400 mb-1"><strong>Institution:</strong> Technocrats Institute of Technology, Bhopal</p>
+                <p class="text-gray-400 mb-1"><strong>Duration:</strong> August 2022 – May 2026</p>
+                <p class="text-gray-400 mb-1"><strong>CGPA:</strong> 8.52/10</p>
+                <p class="text-emerald-300 font-medium"><strong>Distinction:</strong> Branch Topper</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Skills Section (Professional, Dynamic with Icons) -->
+    <section id="skills" class="py-16 bg-gray-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold text-center mb-8 gradient-text" data-aos="fade-up">Professional Skill Set</h2>
+            <div class="skill-frame neon-glow" data-aos="fade-up" data-aos-delay="200">
+                <div class="skill-tabs">
+                    <div class="skill-tab active" data-tab="languages">Languages</div>
+                    <div class="skill-tab" data-tab="libraries">Libraries & Frameworks</div>
+                    <div class="skill-tab" data-tab="databases">Databases</div>
+                    <div class="skill-tab" data-tab="visualization">Visualization Tools</div>
+                    <div class="skill-tab" data-tab="development">Development Tools</div>
+                    <div class="skill-tab" data-tab="subjects">CS Subjects</div>
+                    <div class="skill-tab" data-tab="cloud">Cloud</div>
+                </div>
+                <div class="skill-content active" id="languages">
+                    <div class="skill-item"><i class="fas fa-code skill-icon"></i><span>Python</span><div class="progress-bar"><div class="progress-fill w-[90%]" data-progress="90"></div></div></div>
+                    <div class="skill-item"><i class="fab fa-java skill-icon"></i><span>Java (DSA)</span><div class="progress-bar"><div class="progress-fill w-[85%]" data-progress="85"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-database skill-icon"></i><span>SQL</span><div class="progress-bar"><div class="progress-fill w-[80%]" data-progress="80"></div></div></div>
+                </div>
+                <div class="skill-content" id="libraries">
+                    <div class="skill-item"><i class="fas fa-table skill-icon"></i><span>Pandas</span><div class="progress-bar"><div class="progress-fill w-[88%]" data-progress="88"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-calculator skill-icon"></i><span>NumPy</span><div class="progress-bar"><div class="progress-fill w-[85%]" data-progress="85"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-brain skill-icon"></i><span>Scikit-learn</span><div class="progress-bar"><div class="progress-fill w-[87%]" data-progress="87"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-flask skill-icon"></i><span>Flask</span><div class="progress-bar"><div class="progress-fill w-[80%]" data-progress="80"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-desktop skill-icon"></i><span>Streamlit</span><div class="progress-bar"><div class="progress-fill w-[92%]" data-progress="92"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-chart-pie skill-icon"></i><span>Seaborn</span><div class="progress-bar"><div class="progress-fill w-[85%]" data-progress="85"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-chart-bar skill-icon"></i><span>Matplotlib</span><div class="progress-bar"><div class="progress-fill w-[83%]" data-progress="83"></div></div></div>
+                </div>
+                <div class="skill-content" id="databases">
+                    <div class="skill-item"><i class="fas fa-database skill-icon"></i><span>MySQL</span><div class="progress-bar"><div class="progress-fill w-[87%]" data-progress="87"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-database skill-icon"></i><span>PostgreSQL</span><div class="progress-bar"><div class="progress-fill w-[75%]" data-progress="75"></div></div></div>
+                </div>
+                <div class="skill-content" id="visualization">
+                    <div class="skill-item"><i class="fab fa-microsoft skill-icon"></i><span>Power BI</span><div class="progress-bar"><div class="progress-fill w-[80%]" data-progress="80"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-chart-line skill-icon"></i><span>Tableau</span><div class="progress-bar"><div class="progress-fill w-[78%]" data-progress="78"></div></div></div>
+                </div>
+                <div class="skill-content" id="development">
+                    <div class="skill-item"><i class="fab fa-git-alt skill-icon"></i><span>Git</span><div class="progress-bar"><div class="progress-fill w-[90%]" data-progress="90"></div></div></div>
+                    <div class="skill-item"><i class="fab fa-github skill-icon"></i><span>GitHub</span><div class="progress-bar"><div class="progress-fill w-[88%]" data-progress="88"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-laptop-code skill-icon"></i><span>Jupyter</span><div class="progress-bar"><div class="progress-fill w-[85%]" data-progress="85"></div></div></div>
+                    <div class="skill-item"><i class="fab fa-google skill-icon"></i><span>Google Colab</span><div class="progress-bar"><div class="progress-fill w-[90%]" data-progress="90"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-code skill-icon"></i><span>VS Code</span><div class="progress-bar"><div class="progress-fill w-[95%]" data-progress="95"></div></div></div>
+                </div>
+                <div class="skill-content" id="subjects">
+                    <div class="skill-item"><i class="fas fa-cogs skill-icon"></i><span>DSA</span><div class="progress-bar"><div class="progress-fill w-[85%]" data-progress="85"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-database skill-icon"></i><span>DBMS</span><div class="progress-bar"><div class="progress-fill w-[80%]" data-progress="80"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-object-group skill-icon"></i><span>OOPs</span><div class="progress-bar"><div class="progress-fill w-[82%]" data-progress="82"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-network-wired skill-icon"></i><span>CN</span><div class="progress-bar"><div class="progress-fill w-[75%]" data-progress="75"></div></div></div>
+                    <div class="skill-item"><i class="fas fa-server skill-icon"></i><span>OS</span><div class="progress-bar"><div class="progress-fill w-[78%]" data-progress="78"></div></div></div>
+                </div>
+                <div class="skill-content" id="cloud">
+                    <div class="skill-item"><i class="fas fa-cloud skill-icon"></i><span>Azure (AZ-900)</span><div class="progress-bar"><div class="progress-fill w-[85%]" data-progress="85"></div></div></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Projects Section (Enhanced with Premium Iconic Views) -->
+    <section id="projects" class="py-20 bg-gradient-to-br from-gray-900 to-blue-950">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-4xl font-bold text-center mb-12 gradient-text" data-aos="fade-up">Projects</h2>
+            <div class="swiper project-swiper" data-aos="fade-up" data-aos-delay="200">
+                <div class="swiper-wrapper">
+                    <div class="swiper-slide">
+                        <div class="project-card neon-glow">
+                            <div class="project-icon">
+                                <i class="fas fa-car-side"></i>
+                                <span class="project-title-overlay">Car Prediction</span>
+                            </div>
+                            <div class="project-info">
+                                <h3>Used Car Price Prediction & Visualization Dashboard</h3>
+                                <p>Tools: Python, Streamlit, Pandas, Seaborn, Matplotlib, Scikit-learn, MySQL</p>
+                            </div>
+                            <button class="view-more" onclick="openModal('project1')">View More</button>
+                        </div>
+                    </div>
+                    <div class="swiper-slide">
+                        <div class="project-card neon-glow">
+                            <div class="project-icon">
+                                <i class="fas fa-home"></i>
+                                <span class="project-title-overlay">House Prediction</span>
+                            </div>
+                            <div class="project-info">
+                                <h3>House Price Prediction</h3>
+                                <p>Tools: Python, Streamlit, Scikit-learn</p>
+                            </div>
+                            <button class="view-more" onclick="openModal('project2')">View More</button>
+                        </div>
+                    </div>
+                    <div class="swiper-slide">
+                        <div class="project-card neon-glow">
+                            <div class="project-icon">
+                                <i class="fas fa-users"></i>
+                                <span class="project-title-overlay">Churn System</span>
+                            </div>
+                            <div class="project-info">
+                                <h3>Churn Prediction System</h3>
+                                <p>Tools: Python, Scikit-learn, Seaborn</p>
+                            </div>
+                            <button class="view-more" onclick="openModal('project3')">View More</button>
+                        </div>
+                    </div>
+                    <div class="swiper-slide">
+                        <div class="project-card neon-glow">
+                            <div class="project-icon">
+                                <i class="fas fa-utensils"></i>
+                                <span class="project-title-overlay">Food Analysis</span>
+                            </div>
+                            <div class="project-info">
+                                <h3>FoodTransaction Analysis</h3>
+                                <p>Tools: Seaborn, Pandas, Matplotlib</p>
+                            </div>
+                            <button class="view-more" onclick="openModal('project4')">View More</button>
+                        </div>
+                    </div>
+                    <div class="swiper-slide">
+                        <div class="project-card neon-glow">
+                            <div class="project-icon">
+                                <i class="fas fa-chart-line"></i>
+                                <span class="project-title-overlay">HR Dashboard</span>
+                            </div>
+                            <div class="project-info">
+                                <h3>HR Analysis Dashboard</h3>
+                                <p>Tools: Seaborn, Matplotlib</p>
+                            </div>
+                            <button class="view-more" onclick="openModal('project5')">View More</button>
+                        </div>
+                    </div>
+                    <div class="swiper-slide">
+                        <div class="project-card neon-glow">
+                            <div class="project-icon">
+                                <i class="fas fa-users-cog"></i>
+                                <span class="project-title-overlay">Customer Seg.</span>
+                            </div>
+                            <div class="project-info">
+                                <h3>Customer Segmentation</h3>
+                                <p>Tools: Scikit-learn, Pandas, Matplotlib</p>
+                            </div>
+                            <button class="view-more" onclick="openModal('project7')">View More</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="swiper-button-next text-emerald-400"></div>
+                <div class="swiper-button-prev text-emerald-400"></div>
+                <div class="swiper-pagination text-emerald-400"></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Certifications Section (Dynamic with Icons) -->
+    <section id="certifications" class="py-16 bg-gray-900">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold text-center mb-10 gradient-text" data-aos="fade-up">Certifications</h2>
+            <div id="cert-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6" data-aos="fade-up" data-aos-delay="200"></div>
+        </div>
+    </section>
+
+    <!-- Contact Section with Form (Number Removed) -->
+    <section id="contact" class="py-16 bg-gradient-to-br from-gray-900 to-blue-950">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <h2 class="text-3xl font-bold text-center mb-10 gradient-text" data-aos="fade-up">Contact Me</h2>
+            <div class="flex flex-col md:flex-row gap-6">
+                <div class="md:w-1/2" data-aos="fade-up" data-aos-delay="200">
+                    <p class="text-base text-gray-300 mb-4">Let’s collaborate on cutting-edge data solutions! Reach out via the form or my socials.</p>
+                    <div class="flex justify-center md:justify-start space-x-4">
+                        <a href="mailto:luckyraghuwanshi74@gmail.com" class="text-emerald-400 hover:text-emerald-300 neon-glow">
+                            <i class="fas fa-envelope fa-lg"></i>
+                        </a>
+                        <a href="https://www.linkedin.com/in/lokeshraghuwanshi74" class="text-emerald-400 hover:text-emerald-300 neon-glow">
+                            <i class="fab fa-linkedin fa-lg"></i>
+                        </a>
+                        <a href="https://github.com/Luckyrag" class="text-emerald-400 hover:text-emerald-300 neon-glow">
+                            <i class="fab fa-github fa-lg"></i>
+                        </a>
+                        <a href="https://leetcode.com/u/Lokesh744/" class="text-emerald-400 hover:text-emerald-300 neon-glow">
+                            <i class="fab fa-leetcode fa-lg"></i>
+                        </a>
+                    </div>
+                    <p class="text-gray-400 mt-4">Bhopal, Madhya Pradesh, India</p>
+                </div>
+                <div class="md:w-1/2" data-aos="fade-up" data-aos-delay="300">
+                    <div class="bg-gradient-to-br from-gray-800 to-gray-900 p-6 rounded-lg neon-glow">
+                        <div class="space-y-4">
+                            <input type="text" placeholder="Your Name" class="w-full p-2 rounded-md contact-input text-white" required>
+                            <input type="email" placeholder="Your Email" class="w-full p-2 rounded-md contact-input text-white" required>
+                            <textarea placeholder="Your Message" class="w-full p-2 rounded-md contact-input text-white h-24 resize-none" required></textarea>
+                            <button onclick="alert('Message sent! (Configure a backend like Formspree for submissions.)')" class="w-full bg-gradient-to-r from-emerald-500 to-blue-500 text-white px-4 py-2 rounded-lg font-semibold neon-glow">Send Message</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 py-4">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-gray-500">&copy; 2025 Lokesh. Built with Data & Innovation.</p>
+        </div>
+    </footer>
+
+    <div id="projectModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+    <script>
+        // Initialize AOS
+        AOS.init();
+
+        // Initialize Vanta.js with Original Dark Net Effect
+        VANTA.NET({
+            el: "#vanta-bg",
+            THREE: THREE,
+            mouseControls: true,
+            touchControls: true,
+            gyroControls: false,
+            minHeight: 200.00,
+            minWidth: 200.00,
+            scale: 1.00,
+            scaleMobile: 1.00,
+            color: 0x10b981,
+            backgroundColor: 0x0a0f1a,
+            points: 15.00,
+            maxDistance: 20.00,
+            spacing: 12.00,
+            showDots: true
+        });
+
+        // Animate Progress Bars
+        document.querySelectorAll('.progress-fill').forEach(bar => {
+            const progress = bar.getAttribute('data-progress');
+            bar.style.width = `${progress}%`;
+        });
+
+        // Initialize Swiper
+        new Swiper('.project-swiper', {
+            slidesPerView: 1,
+            spaceBetween: 30,
+            loop: true,
+            navigation: {
+                nextEl: '.swiper-button-next',
+                prevEl: '.swiper-button-prev',
+            },
+            pagination: {
+                el: '.swiper-pagination',
+                clickable: true,
+            },
+            breakpoints: {
+                640: { slidesPerView: 2 },
+                1024: { slidesPerView: 3 }
+            }
+        });
+
+        // Project Modal Functionality
+        const modal = document.getElementById('projectModal');
+        const modalContent = document.getElementById('modalContent');
+
+        const projectDetails = {
+            project1: {
+                title: 'Used Car Price Prediction & Visualization Dashboard',
+                overview: 'This project delivers an interactive dashboard for exploring the used car market across Indian cities, leveraging machine learning to predict prices. It integrates EDA, data visualization, and ML modeling into a seamless Streamlit platform.',
+                techStack: 'Language: Python<br>Framework: Streamlit<br>Libraries: Pandas, NumPy, Seaborn, Matplotlib, Scikit-learn<br>Models: Linear Regression, Random Forest Regressor<br>Database: MySQL',
+                keyFeatures: `
+                    <h4>1. Exploratory Data Analysis (EDA)</h4>
+                    <ul>
+                        <li>Processed raw data (brand, fuel type, mileage, etc.)</li>
+                        <li>Analyzed price influencers: Brand, Fuel Type, Transmission, Ownership, Kilometers Driven</li>
+                        <li>Created interactive charts with Seaborn and Matplotlib</li>
+                    </ul>
+                    <h4>2. Machine Learning Integration</h4>
+                    <ul>
+                        <li>Trained Linear Regression and Random Forest Regressor models</li>
+                        <li>Applied feature encoding for categorical variables</li>
+                        <li>Optimized models with hyperparameter tuning</li>
+                    </ul>
+                    <h4>3. Interactive Dashboard</h4>
+                    <ul>
+                        <li>Sidebar filters for brand, fuel type, kms driven, owner type</li>
+                        <li>Real-time price predictions with user inputs</li>
+                        <li>Responsive design with smooth UI animations</li>
+                    </ul>
+                    <h4>4. Database Integration</h4>
+                    <ul>
+                        <li>Imported data into MySQL for scalable queries</li>
+                        <li>Dynamic city/brand data fetching (planned)</li>
+                    </ul>
+                `,
+                outcomes: 'Empowers users with accurate market value insights for used cars, aiding buyers, sellers, and businesses. Combines data engineering, visualization, and ML for scalable, real-world applications.',
+                highlights: '🚘 Analyzed 8000+ entries from 10+ cities<br>🔍 Unified EDA and ML interface<br>📈 High R² and low RMSE scores<br>🎯 Smooth, real-time user experience',
+                links: '<a href="https://github.com/Luckyrag/Personal_repo" target="_blank" class="text-blue-400 hover:text-blue-300">GitHub Repository</a>'
+            },
+            project2: {
+                title: 'House Price Prediction',
+                overview: 'A robust web app that predicts residential property prices using machine learning, featuring a user-friendly interface built with Python and deployed on Streamlit Cloud for real-time insights.',
+                techStack: 'Language: Python<br>Framework: Streamlit<br>Libraries: Pandas, Scikit-learn, NumPy, Matplotlib<br>Model: Linear Regression<br>Deployment: Streamlit Cloud',
+                keyFeatures: `
+                    <h4>1. Data Preprocessing</h4>
+                    <ul>
+                        <li>Cleaned housing data, handling outliers and missing values</li>
+                        <li>Encoded categorical features (location, builder)</li>
+                        <li>Normalized variables like area and bedroom count</li>
+                    </ul>
+                    <h4>2. Model Development</h4>
+                    <ul>
+                        <li>Utilized Linear Regression for speed and interpretability</li>
+                        <li>Trained on features: Square footage, Location, Bedrooms, Bathrooms</li>
+                        <li>Evaluated with R² and MSE metrics</li>
+                    </ul>
+                    <h4>3. Interactive Interface</h4>
+                    <ul>
+                        <li>Dropdowns for location and furnishing status</li>
+                        <li>Sliders for size and bedroom inputs</li>
+                        <li>Instant prediction display</li>
+                    </ul>
+                    <h4>4. Deployment</h4>
+                    <ul>
+                        <li>Hosted on Streamlit Cloud for accessibility</li>
+                        <li>Linked with GitHub for version control</li>
+                    </ul>
+                `,
+                outcomes: 'Delivers precise price estimates, showcasing end-to-end ML deployment. Enhances user understanding of feature impacts and integrates backend with frontend seamlessly.',
+                highlights: '🔢 Supports diverse input combinations<br>📐 Trained on real housing datasets<br>🚀 Live deployment, no setup required<br>📊 Optional prediction pipeline visuals',
+                links: '<a href="https://github.com/Luckyrag/Personal_repo" target="_blank" class="text-blue-400 hover:text-blue-300">GitHub Repository</a> | <a href="https://housepriceprediction-lokesh.streamlit.app/" target="_blank" class="text-blue-400 hover:text-blue-300">Live App</a>'
+            },
+            project3: {
+                title: 'Churn Prediction System',
+                overview: 'A predictive model to identify customers at risk of churning, supporting retention strategies with detailed analysis and visualizations.',
+                techStack: 'Language: Python<br>Libraries: Scikit-learn, Seaborn',
+                keyFeatures: `
+                    <h4>1. Data Exploration</h4>
+                    <ul>
+                        <li>Analyzed customer data for churn patterns</li>
+                        <li>Visualized trends with Seaborn</li>
+                    </ul>
+                    <h4>2. Model Training</h4>
+                    <ul>
+                        <li>Developed classification models</li>
+                        <li>Assessed accuracy with key metrics</li>
+                    </ul>
+                `,
+                outcomes: 'Offers actionable insights for customer retention, boosting business strategies with data-driven decisions.',
+                highlights: '📊 Clear visual churn patterns<br>✅ High predictive accuracy',
+                links: '<a href="https://github.com/Luckyrag/Personal_repo" target="_blank" class="text-blue-400 hover:text-blue-300">GitHub Repository</a>'
+            },
+            project4: {
+                title: 'FoodTransaction Analysis',
+                overview: 'An in-depth analysis of government food allowance data over two months, uncovering distribution and spending trends using EDA and visualizations.',
+                techStack: 'Language: Python<br>Libraries: Pandas, Seaborn, Matplotlib, NumPy<br>Platform: Jupyter Notebook',
+                keyFeatures: `
+                    <h4>1. Data Preparation</h4>
+                    <ul>
+                        <li>Resolved missing values and formatting issues</li>
+                        <li>Grouped data by month, region, and recipient type</li>
+                    </ul>
+                    <h4>2. Trend Analysis</h4>
+                    <ul>
+                        <li>Identified spikes and dips in activity</li>
+                        <li>Tracked changes in distribution and spending</li>
+                    </ul>
+                    <h4>3. Visualizations</h4>
+                    <ul>
+                        <li>Bar charts and line plots with Seaborn</li>
+                        <li>Heatmaps for anomaly detection</li>
+                    </ul>
+                `,
+                outcomes: 'Highlighted support distribution gaps, aiding policy corrections with actionable, visualized insights.',
+                highlights: '🏛️ Real government dataset<br>🗓️ Two-month focused analysis<br>📈 Intuitive visualizations',
+                links: '<a href="https://github.com/Luckyrag/Personal_repo" target="_blank" class="text-blue-400 hover:text-blue-300">GitHub Repository</a>'
+            },
+            project5: {
+                title: 'HR Analysis Dashboard',
+                overview: 'A dashboard visualizing HR data to reveal trends in performance, satisfaction, and attrition, offering strategic insights.',
+                techStack: 'Libraries: Seaborn, Matplotlib',
+                keyFeatures: `
+                    <h4>1. Data Visualization</h4>
+                    <ul>
+                        <li>Generated charts for performance and attrition</li>
+                        <li>Leveraged Seaborn and Matplotlib for detail</li>
+                    </ul>
+                `,
+                outcomes: 'Supports HR strategy enhancement with data-driven workforce insights.',
+                highlights: '📊 Department-wise trend analysis<br>✅ Actionable recommendations',
+                links: '<a href="https://github.com/Luckyrag/Personal_repo" target="_blank" class="text-blue-400 hover:text-blue-300">GitHub Repository</a>'
+            },
+            project7: {
+                title: 'Customer Segmentation',
+                overview: 'Segments customers using K-Means and DBSCAN based on spending and income, enabling targeted marketing strategies.',
+                techStack: 'Language: Python<br>Libraries: Pandas, NumPy, Matplotlib, Seaborn, Scikit-learn, D-Tale',
+                keyFeatures: `
+                    <h4>1. Exploratory Data Analysis</h4>
+                    <ul>
+                        <li>Inspected data with descriptive stats</li>
+                        <li>Visualized gender distribution and correlations</li>
+                        <li>Used D-Tale for interactive exploration</li>
+                    </ul>
+                    <h4>2. Clustering Models</h4>
+                    <ul>
+                        <li>K-Means with Elbow Method (k=5)</li>
+                        <li>DBSCAN for noise handling</li>
+                    </ul>
+                    <h4>3. Visual Outputs</h4>
+                    <ul>
+                        <li>Colored cluster scatter plots</li>
+                        <li>Highlighted outliers with DBSCAN</li>
+                    </ul>
+                `,
+                outcomes: 'Facilitates precise marketing targeting with optimized clustering results.',
+                highlights: '✅ Optimal K-Means (k=5)<br>✅ Robust DBSCAN noise detection<br>📊 Interactive EDA',
+                links: '<a href="https://github.com/Luckyrag/Personal_repo" target="_blank" class="text-blue-400 hover:text-blue-300">GitHub Repository</a>'
+            }
+        };
+
+        function openModal(projectId) {
+            const project = projectDetails[projectId];
+            modalContent.innerHTML = `
+                <h2 class="text-2xl font-bold text-emerald-300 mb-4">${project.title}</h2>
+                <h3 class="text-lg text-emerald-400 mb-2">🧠 Overview</h3>
+                <p class="text-gray-400 mb-3">${project.overview}</p>
+                <h3 class="text-lg text-emerald-400 mb-2">🔧 Tech Stack</h3>
+                <p class="text-gray-400 mb-3">${project.techStack}</p>
+                <h3 class="text-lg text-emerald-400 mb-2">📊 Key Features</h3>
+                ${project.keyFeatures}
+                <h3 class="text-lg text-emerald-400 mb-2">🎯 Outcomes & Impact</h3>
+                <p class="text-gray-400 mb-3">${project.outcomes}</p>
+                <h3 class="text-lg text-emerald-400 mb-2">📁 Highlights</h3>
+                <p class="text-gray-400 mb-3">${project.highlights}</p>
+                <h3 class="text-lg text-emerald-400 mb-2">🔗 Links</h3>
+                <p class="text-gray-400">${project.links}</p>
+            `;
+            modal.style.display = 'block';
+        }
+
+        function closeModal() {
+            modal.style.display = 'none';
+        }
+
+        document.querySelectorAll('.close').forEach(closeBtn => {
+            closeBtn.addEventListener('click', closeModal);
+        });
+
+        window.onclick = function(event) {
+            if (event.target == modal) {
+                closeModal();
+            }
+        };
+
+        // Dynamic Certifications
+        const certifications = [
+            {
+                title: 'Microsoft Certified: Azure Fundamentals (AZ-900)',
+                issuer: 'Microsoft, 2025',
+                description: 'Credential from Microsoft validating foundational cloud knowledge.',
+                icon: 'fas fa-cloud'
+            },
+            {
+                title: 'Python Programming',
+                issuer: 'GeeksforGeeks',
+                description: 'Covered data types, OOP, functions, file handling, and standard Python libraries.',
+                icon: 'fas fa-python'
+            },
+            {
+                title: 'Data Science Internship',
+                issuer: 'Coding Thinker, 2024',
+                description: 'Worked on real datasets, performed EDA, visualization, and ML modeling. Built projects like car price prediction and customer churn forecasting.',
+                icon: 'fas fa-laptop-code'
+            }
+        ];
+
+        function renderCertifications() {
+            const certContainer = document.getElementById('cert-container');
+            certifications.forEach(cert => {
+                const certCard = document.createElement('div');
+                certCard.className = 'cert-card neon-glow';
+                certCard.innerHTML = `
+                    <i class="${cert.icon} cert-icon text-emerald-400"></i>
+                    <h3 class="text-lg font-semibold text-emerald-300 mb-1">${cert.title}</h3>
+                    <p class="text-gray-400 mb-1">${cert.issuer}</p>
+                    <p class="text-gray-500 text-sm">${cert.description}</p>
+                `;
+                certContainer.appendChild(certCard);
+            });
+        }
+
+        document.addEventListener('DOMContentLoaded', renderCertifications);
+
+        // Smooth scrolling for navigation links
+        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+            anchor.addEventListener('click', function (e) {
+                e.preventDefault();
+                document.querySelector(this.getAttribute('href')).scrollIntoView({
+                    behavior: 'smooth'
+                });
+            });
+        });
+
+        // Skill Tab Functionality
+        document.querySelectorAll('.skill-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                document.querySelectorAll('.skill-tab').forEach(t => t.classList.remove('active'));
+                document.querySelectorAll('.skill-content').forEach(c => c.classList.remove('active'));
+                tab.classList.add('active');
+                document.getElementById(tab.getAttribute('data-tab')).classList.add('active');
+            });
+        });
+
+        // Add project title overlays
+        const projectIcons = document.querySelectorAll('.project-icon');
+        projectIcons.forEach(icon => {
+            const overlay = icon.querySelector('.project-title-overlay');
+            if (overlay) {
+                icon.addEventListener('mouseenter', () => {
+                    overlay.style.opacity = '1';
+                    overlay.style.transform = 'translateX(-50%) translateY(0)';
+                });
+                icon.addEventListener('mouseleave', () => {
+                    overlay.style.opacity = '0';
+                    overlay.style.transform = 'translateX(-50%) translateY(20px)';
+                });
+            }
+        });
+    </script>
+</body>
+</html>
